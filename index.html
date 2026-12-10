@@ -125,6 +125,43 @@
     .animate-in {
       animation: fadeSlideUp 0.22s ease-out forwards;
     }
+    .rk-table-wrap {
+      overflow-x: auto;
+      border-radius: 0.875rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+    .rk-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+    .rk-table thead th {
+      position: sticky;
+      top: 0;
+      background-color: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.55rem 0.7rem;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+    .rk-table tbody td {
+      padding: 0.5rem 0.7rem;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+    .rk-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .rk-table tbody tr:hover {
+      background-color: rgba(245, 158, 11, 0.045);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1997,7 +2034,7 @@
         sheet: 'ALL',
         sort: 'latest',
         page: 1,
-        perPage: 12,
+        perPage: 25,
       },
       companyFilter: { q: '', industry: 'ALL', policy: 'ALL', visa: 'ALL', onlyFavs: false },
       countryFilter: { q: '', preset: 'ALL', compareIds: [] },
@@ -2400,87 +2437,82 @@
     // =========================================================================
     // 6. VIEW RENDERERS
     // =========================================================================
-    function renderJobCard(job) {
-      const isSaved = state.savedJobIds.has(job.id);
-      const modeColor = /remote/i.test(job.workMode)
-        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-        : /hybrid/i.test(job.workMode)
-          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-          : 'bg-sky-500/15 text-sky-400 border-sky-500/30';
-      const initials = (job.company || 'RK').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'RK';
+    function renderJobsTable(jobsList) {
       const statusOptions = ['Not Applied', 'Applied', 'Interviewing', 'Offer Received', 'Rejected'];
-
       return `
-        <article class="rk-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-          <div>
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500/20 to-indigo-500/20 border border-amber-500/25 flex items-center justify-center font-bold text-sm text-amber-400 shrink-0">
-                  ${esc(initials)}
-                </div>
-                <div class="min-w-0">
-                  <h3 class="font-bold text-sm sm:text-base leading-snug truncate" title="${esc(job.title)}">${esc(job.title)}</h3>
-                  <div class="flex items-center gap-2 text-xs text-zinc-400 mt-0.5 flex-wrap">
-                    <span class="font-medium text-zinc-300">${esc(job.company)}</span>
-                    ${job.website ? `<a href="${esc(job.website)}" target="_blank" rel="noopener noreferrer" class="hover:text-amber-400" title="Company Website"><i data-lucide="globe" class="w-3 h-3 inline"></i></a>` : ''}
-                    ${job.linkedin ? `<a href="${esc(job.linkedin)}" target="_blank" rel="noopener noreferrer" class="hover:text-amber-400" title="LinkedIn Page"><i data-lucide="linkedin" class="w-3 h-3 inline"></i></a>` : ''}
-                  </div>
-                </div>
-              </div>
-              <button type="button" data-save-job="${esc(job.id)}" aria-label="Bookmark job" class="p-2 rounded-lg rk-elevated hover:border-amber-500/50 transition shrink-0 ${isSaved ? 'text-amber-400 border-amber-500/40' : 'text-zinc-400'}">
-                <i data-lucide="bookmark" class="w-4 h-4 ${isSaved ? 'fill-amber-400' : ''}"></i>
-              </button>
-            </div>
-
-            <!-- Badges -->
-            <div class="flex flex-wrap gap-1.5 mt-3.5">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${modeColor}">${esc(job.workMode)}</span>
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium rk-elevated text-zinc-300">${esc(job.employmentType)}</span>
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium rk-elevated text-zinc-300 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-amber-500"></i>${esc(job.location)}</span>
-              ${job.experience ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium rk-elevated text-zinc-300">${esc(job.experience)}</span>` : ''}
-            </div>
-
-            <!-- Salary & Eligibility -->
-            <div class="grid grid-cols-2 gap-2 mt-3.5 text-xs">
-              <div class="rk-elevated rounded-lg px-2.5 py-2">
-                <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Compensation</span>
-                <span class="font-semibold text-emerald-400 font-mono text-xs">${esc(job.salary)}${job.currency && !job.salary.includes(job.currency) ? ' ' + esc(job.currency) : ''}</span>
-              </div>
-              <div class="rk-elevated rounded-lg px-2.5 py-2">
-                <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">India / Visa</span>
-                <span class="font-medium text-xs truncate block" title="India: ${esc(job.indiaEligible)} | Visa: ${esc(job.visa)}">🇮🇳 ${esc(job.indiaEligible)} · 🛂 ${esc(job.visa)}</span>
-              </div>
-            </div>
-
-            <!-- Skills -->
-            ${job.skills && job.skills.length ? `
-              <div class="flex flex-wrap gap-1 mt-3">
-                ${job.skills.slice(0, 6).map(sk => `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">${esc(sk)}</span>`).join('')}
-                ${job.skills.length > 6 ? `<span class="px-2 py-0.5 rounded-full text-[10px] text-zinc-400">+${job.skills.length - 6}</span>` : ''}
-              </div>
-            ` : ''}
-
-            ${job.description ? `<p class="text-xs text-zinc-400 mt-3 line-clamp-2 leading-relaxed">${esc(job.description)}</p>` : ''}
-          </div>
-
-          <!-- Footer Controls -->
-          <div class="pt-3 border-t border-zinc-800/70 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              <select data-job-status="${esc(job.id)}" aria-label="Application status" class="rk-input rounded-lg px-2 py-1 text-[11px] font-medium">
-                ${statusOptions.map(st => `<option value="${esc(st)}" ${job.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
-              </select>
-              <button type="button" data-edit-job="${esc(job.id)}" class="p-1.5 rounded-lg rk-elevated hover:text-amber-400 transition" title="Edit Job"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-              <button type="button" data-delete-job="${esc(job.id)}" class="p-1.5 rounded-lg rk-elevated hover:text-rose-400 transition" title="Delete Job"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-            </div>
-            <div class="flex items-center gap-2">
-              ${job.postedDate ? `<span class="text-[10px] text-zinc-500 font-mono">${esc(job.postedDate)}</span>` : ''}
-              ${job.applyLink
-                ? `<a href="${esc(job.applyLink)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition">Apply Now <i data-lucide="external-link" class="w-3 h-3"></i></a>`
-                : `<button type="button" data-edit-job="${esc(job.id)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg rk-elevated text-xs font-medium hover:border-amber-500/40">Add Link</button>`
-              }
-            </div>
-          </div>
-        </article>
+        <div class="rk-table-wrap scrollbar-thin">
+          <table class="rk-table">
+            <thead>
+              <tr>
+                <th>Company &amp; Role</th>
+                <th>Mode / Type</th>
+                <th>Location &amp; Eligibility</th>
+                <th>Compensation</th>
+                <th>Skills &amp; Exp</th>
+                <th>Status</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${jobsList.map(job => {
+                const isSaved = state.savedJobIds.has(job.id);
+                const modeColor = /remote/i.test(job.workMode)
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                  : /hybrid/i.test(job.workMode)
+                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                    : 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+                return `
+                  <tr>
+                    <td class="min-w-[210px] max-w-[280px]">
+                      <div class="font-bold text-xs text-zinc-100 leading-snug">${esc(job.title)}</div>
+                      <div class="flex items-center gap-1.5 text-[11px] text-zinc-400 mt-0.5">
+                        <span class="font-medium text-amber-400/90">${esc(job.company)}</span>
+                        ${job.website ? `<a href="${esc(job.website)}" target="_blank" rel="noopener noreferrer" class="hover:text-amber-400" title="Website"><i data-lucide="globe" class="w-3 h-3 inline"></i></a>` : ''}
+                        ${job.linkedin ? `<a href="${esc(job.linkedin)}" target="_blank" rel="noopener noreferrer" class="hover:text-amber-400" title="LinkedIn"><i data-lucide="linkedin" class="w-3 h-3 inline"></i></a>` : ''}
+                        ${job.postedDate ? `<span class="text-[10px] font-mono text-zinc-500">· ${esc(job.postedDate)}</span>` : ''}
+                      </div>
+                      ${job.description ? `<p class="text-[10.5px] text-zinc-500 line-clamp-1 mt-0.5" title="${esc(job.description)}">${esc(job.description)}</p>` : ''}
+                    </td>
+                    <td class="whitespace-nowrap">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${modeColor}">${esc(job.workMode)}</span>
+                      <div class="text-[10.5px] text-zinc-400 mt-1">${esc(job.employmentType)}</div>
+                    </td>
+                    <td class="min-w-[155px]">
+                      <div class="font-medium text-zinc-200">${esc(job.location)}</div>
+                      <div class="text-[10.5px] text-zinc-400 mt-0.5">🇮🇳 ${esc(job.indiaEligible)} · 🛂 ${esc(job.visa)}</div>
+                    </td>
+                    <td class="whitespace-nowrap font-mono">
+                      <span class="font-semibold text-emerald-400">${esc(job.salary)}</span>
+                      ${job.currency && !job.salary.includes(job.currency) ? `<span class="text-[10px] text-zinc-400 ml-0.5">${esc(job.currency)}</span>` : ''}
+                    </td>
+                    <td class="min-w-[160px] max-w-[230px]">
+                      ${job.experience ? `<div class="text-[10.5px] text-zinc-300 mb-0.5">Exp: ${esc(job.experience)}</div>` : ''}
+                      <div class="flex flex-wrap gap-1">
+                        ${(job.skills || []).slice(0, 5).map(sk => `<span class="px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 font-mono text-[10px]">${esc(sk)}</span>`).join('') || '<span class="text-zinc-500">—</span>'}
+                        ${(job.skills || []).length > 5 ? `<span class="text-[10px] text-zinc-500">+${job.skills.length - 5}</span>` : ''}
+                      </div>
+                    </td>
+                    <td class="whitespace-nowrap">
+                      <select data-job-status="${esc(job.id)}" aria-label="Application status" class="rk-input rounded-md px-1.5 py-1 text-[10.5px] font-medium">
+                        ${statusOptions.map(st => `<option value="${esc(st)}" ${job.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td class="whitespace-nowrap text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" data-save-job="${esc(job.id)}" aria-label="Bookmark job" class="p-1.5 rounded rk-elevated ${isSaved ? 'text-amber-400' : 'text-zinc-400'}"><i data-lucide="bookmark" class="w-3.5 h-3.5 ${isSaved ? 'fill-amber-400' : ''}"></i></button>
+                        <button type="button" data-edit-job="${esc(job.id)}" class="p-1.5 rounded rk-elevated hover:text-amber-400" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button type="button" data-delete-job="${esc(job.id)}" class="p-1.5 rounded rk-elevated hover:text-rose-400" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        ${job.applyLink
+                          ? `<a href="${esc(job.applyLink)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-[11px]">Apply ↗</a>`
+                          : `<button type="button" data-edit-job="${esc(job.id)}" class="px-2 py-1 rounded-md rk-elevated text-[10.5px]">+ Link</button>`}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
       `;
     }
 
@@ -2682,9 +2714,7 @@
                 <button id="emptyResetFiltersBtn" type="button" class="mt-3 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-xs">Clear Filters</button>
               </div>
             ` : `
-              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                ${pageJobs.map(renderJobCard).join('')}
-              </div>
+              ${renderJobsTable(pageJobs)}
               ${totalPages > 1 ? `
                 <div class="mt-6 flex items-center justify-center gap-2">
                   <button id="prevPageBtn" type="button" ${state.jobFilter.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg rk-surface text-xs disabled:opacity-40">Previous</button>
@@ -2875,60 +2905,61 @@
             </select>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${filtered.map(c => {
-              const isFav = state.favCompanyIds.has(c.id);
-              return `
-                <article class="rk-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-                  <div>
-                    <div class="flex items-start justify-between gap-3">
-                      <div class="flex items-center gap-3">
-                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${c.accent} flex items-center justify-center text-white font-bold text-sm shrink-0">${esc(c.initials)}</div>
-                        <div>
-                          <h3 class="font-bold text-base">${esc(c.name)}</h3>
-                          <p class="text-xs text-zinc-400">${esc(c.industry)} · ${esc(c.size)}</p>
+          <div class="rk-table-wrap scrollbar-thin">
+            <table class="rk-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th>Policy &amp; Industry</th>
+                  <th>Hiring Reach &amp; Visa</th>
+                  <th>Job Categories &amp; Perks</th>
+                  <th>Salary Info</th>
+                  <th class="text-right">Links</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(c => {
+                  const isFav = state.favCompanyIds.has(c.id);
+                  return `
+                    <tr>
+                      <td class="min-w-[175px]">
+                        <div class="flex items-center gap-2">
+                          <div class="w-7 h-7 rounded-lg bg-gradient-to-br ${c.accent} flex items-center justify-center text-white font-bold text-[10px] shrink-0">${esc(c.initials)}</div>
+                          <div>
+                            <div class="font-bold text-xs text-zinc-100">${esc(c.name)}</div>
+                            <div class="text-[10.5px] text-zinc-400">${esc(c.hq)} · ${esc(c.size)}</div>
+                          </div>
                         </div>
-                      </div>
-                      <button type="button" data-fav-company="${esc(c.id)}" aria-label="Favorite company" class="p-2 rounded-lg rk-elevated ${isFav ? 'text-rose-400 border-rose-500/40' : 'text-zinc-400'}">
-                        <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-400' : ''}"></i>
-                      </button>
-                    </div>
-
-                    <div class="flex flex-wrap gap-1.5 mt-3">
-                      <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">${esc(c.policy)}</span>
-                      <span class="px-2 py-0.5 rounded-md text-[11px] rk-elevated text-zinc-300">${esc(c.hq)}</span>
-                    </div>
-
-                    <p class="text-xs text-zinc-300 mt-3 leading-relaxed">${esc(c.policyNote)}</p>
-
-                    <div class="mt-3 space-y-1.5 text-xs text-zinc-400">
-                      <p><strong class="text-zinc-200">Hires from:</strong> ${esc(c.hiresFrom)}</p>
-                      <p><strong class="text-zinc-200">Salary info:</strong> ${esc(c.salaryInfo)}</p>
-                      <p><strong class="text-zinc-200">Visa / Mobility:</strong> ${esc(c.visa)}</p>
-                    </div>
-
-                    <div class="flex flex-wrap gap-1 mt-3">
-                      ${c.categories.map(cat => `<span class="px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/10 text-indigo-300">${esc(cat)}</span>`).join('')}
-                    </div>
-
-                    <div class="mt-3 pt-2.5 border-t border-zinc-800/60">
-                      <span class="text-[10px] uppercase tracking-wider text-zinc-500">Perks &amp; Benefits</span>
-                      <p class="text-xs text-zinc-400 mt-0.5">${esc(c.perks.join(' • '))}</p>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center justify-between pt-3 border-t border-zinc-800/70">
-                    <div class="flex items-center gap-2.5 text-xs text-zinc-400">
-                      <a href="${esc(c.website)}" target="_blank" rel="noopener noreferrer" class="hover:text-amber-400 flex items-center gap-1"><i data-lucide="globe" class="w-3.5 h-3.5"></i> Site</a>
-                      <a href="${esc(c.linkedin)}" target="_blank" rel="noopener noreferrer" class="hover:text-amber-400 flex items-center gap-1"><i data-lucide="linkedin" class="w-3.5 h-3.5"></i> LinkedIn</a>
-                    </div>
-                    <a href="${esc(c.careers)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition">
-                      Careers <i data-lucide="external-link" class="w-3 h-3"></i>
-                    </a>
-                  </div>
-                </article>
-              `;
-            }).join('')}
+                      </td>
+                      <td class="min-w-[155px]">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">${esc(c.policy)}</span>
+                        <div class="text-[11px] text-zinc-300 mt-1">${esc(c.industry)}</div>
+                        <div class="text-[10px] text-zinc-500 mt-0.5 max-w-[200px]">${esc(c.policyNote)}</div>
+                      </td>
+                      <td class="min-w-[165px]">
+                        <div class="text-zinc-200">${esc(c.hiresFrom)}</div>
+                        <div class="text-[10.5px] text-zinc-400 mt-0.5">Visa: ${esc(c.visa)}</div>
+                      </td>
+                      <td class="min-w-[190px] max-w-[240px]">
+                        <div class="flex flex-wrap gap-1 mb-1">
+                          ${c.categories.map(cat => `<span class="px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 text-[10px]">${esc(cat)}</span>`).join('')}
+                        </div>
+                        <div class="text-[10px] text-zinc-400">${esc(c.perks.join(' · '))}</div>
+                      </td>
+                      <td class="min-w-[140px] max-w-[190px] text-zinc-300">${esc(c.salaryInfo)}</td>
+                      <td class="whitespace-nowrap text-right">
+                        <div class="inline-flex items-center gap-1.5">
+                          <button type="button" data-fav-company="${esc(c.id)}" aria-label="Favorite company" class="p-1.5 rounded rk-elevated ${isFav ? 'text-rose-400' : 'text-zinc-400'}"><i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-rose-400' : ''}"></i></button>
+                          <a href="${esc(c.website)}" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded rk-elevated hover:text-amber-400" title="Website"><i data-lucide="globe" class="w-3.5 h-3.5"></i></a>
+                          <a href="${esc(c.linkedin)}" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded rk-elevated hover:text-amber-400" title="LinkedIn"><i data-lucide="linkedin" class="w-3.5 h-3.5"></i></a>
+                          <a href="${esc(c.careers)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-[11px]">Careers ↗</a>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
           </div>
         </section>
       `;
@@ -3010,56 +3041,64 @@
             </div>
           ` : ''}
 
-          <!-- Country Cards -->
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${filtered.map(c => {
-              const isCompared = f.compareIds.includes(c.id);
-              return `
-                <article class="rk-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-                  <div>
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="flex items-center gap-2.5">
-                        <span class="text-3xl">${c.flag}</span>
-                        <div>
-                          <h3 class="font-bold text-base">${esc(c.name)}</h3>
-                          <span class="text-xs text-zinc-400">${esc(c.region)} · ${esc(c.timezone)}</span>
+          <!-- Country Dense Directory Table -->
+          <div class="rk-table-wrap scrollbar-thin">
+            <table class="rk-table">
+              <thead>
+                <tr>
+                  <th>Country &amp; Cities</th>
+                  <th>Est. Budget / Rent</th>
+                  <th>Internet &amp; TZ</th>
+                  <th>Digital Nomad Visa</th>
+                  <th>Safety, Health &amp; Tax Notes</th>
+                  <th>QoL</th>
+                  <th class="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(c => {
+                  const isCompared = f.compareIds.includes(c.id);
+                  return `
+                    <tr>
+                      <td class="min-w-[155px]">
+                        <div class="flex items-center gap-2">
+                          <span class="text-lg">${c.flag}</span>
+                          <div>
+                            <div class="font-bold text-xs text-zinc-100">${esc(c.name)}</div>
+                            <div class="text-[10px] text-zinc-400">${esc(c.region)}</div>
+                          </div>
                         </div>
-                      </div>
-                      <button type="button" data-compare-country="${esc(c.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${isCompared ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'rk-elevated text-zinc-300 hover:border-amber-500/40'}">
-                        ${isCompared ? '✓ Comparing' : '+ Compare'}
-                      </button>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2 mt-3.5 text-xs">
-                      <div class="rk-elevated rounded-lg p-2.5">
-                        <span class="text-[10px] text-zinc-500 uppercase block">Est. Monthly Cost</span>
-                        <span class="font-mono font-semibold text-emerald-400">${esc(c.budgetLabel)}</span>
-                      </div>
-                      <div class="rk-elevated rounded-lg p-2.5">
-                        <span class="text-[10px] text-zinc-500 uppercase block">Broadband Snapshot</span>
-                        <span class="font-mono font-semibold text-sky-400">~${c.internetMbps} Mbps</span>
-                      </div>
-                    </div>
-
-                    <div class="mt-3 space-y-1.5 text-xs text-zinc-400 leading-relaxed">
-                      <p><strong class="text-zinc-200">Visa:</strong> ${esc(c.visaName)} — ${esc(c.visaDetails)}</p>
-                      <p><strong class="text-zinc-200">Housing &amp; Coworking:</strong> ${esc(c.accommodation)}. ${esc(c.coworking)}.</p>
-                      <p><strong class="text-zinc-200">Safety &amp; Health:</strong> ${esc(c.safety)}. ${esc(c.healthcare)}.</p>
-                      <p><strong class="text-zinc-200">Tax Residency:</strong> ${esc(c.taxNotes)}</p>
-                    </div>
-
-                    <div class="flex flex-wrap gap-1 mt-3">
-                      ${c.cities.map(city => `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/10 text-amber-300">${esc(city)}</span>`).join('')}
-                    </div>
-                  </div>
-
-                  <div class="flex items-center justify-between pt-3 border-t border-zinc-800/70 text-[11px]">
-                    <span class="text-zinc-500">QoL Indicator: <strong class="text-zinc-200">${c.qolScore}/10</strong></span>
-                    <a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline flex items-center gap-1">Verify Source <i data-lucide="external-link" class="w-3 h-3"></i></a>
-                  </div>
-                </article>
-              `;
-            }).join('')}
+                        <div class="text-[10px] text-amber-400/90 mt-1">${esc(c.cities.join(', '))}</div>
+                      </td>
+                      <td class="min-w-[135px]">
+                        <div class="font-mono font-semibold text-emerald-400">${esc(c.budgetLabel)}</div>
+                        <div class="text-[10px] text-zinc-400 mt-0.5">Rent: ${esc(c.accommodation)}</div>
+                      </td>
+                      <td class="min-w-[135px]">
+                        <div class="font-mono font-semibold text-sky-400">~${c.internetMbps} Mbps</div>
+                        <div class="text-[10px] text-zinc-400 mt-0.5">${esc(c.timezone)}</div>
+                        <div class="text-[10px] text-zinc-500">${esc(c.tzSuitability)}</div>
+                      </td>
+                      <td class="min-w-[190px] max-w-[240px]">
+                        <div class="font-semibold text-zinc-200">${esc(c.visaName)}</div>
+                        <div class="text-[10.5px] text-zinc-400 mt-0.5">${esc(c.visaDetails)}</div>
+                      </td>
+                      <td class="min-w-[200px] max-w-[260px] text-[10.5px] text-zinc-400 space-y-0.5">
+                        <div><strong class="text-zinc-300">Safety/Health:</strong> ${esc(c.safety)}; ${esc(c.healthcare)}</div>
+                        <div><strong class="text-zinc-300">Tax:</strong> ${esc(c.taxNotes)}</div>
+                      </td>
+                      <td class="whitespace-nowrap font-mono font-bold text-amber-400">${c.qolScore}/10</td>
+                      <td class="whitespace-nowrap text-right">
+                        <div class="flex flex-col items-end gap-1">
+                          <button type="button" data-compare-country="${esc(c.id)}" class="px-2 py-1 rounded text-[10.5px] font-semibold border transition ${isCompared ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'rk-elevated text-zinc-300 hover:border-amber-500/40'}">${isCompared ? '✓ Compare' : '+ Compare'}</button>
+                          <a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[10.5px] text-amber-400 hover:underline">Source ↗</a>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
           </div>
         </section>
       `;
@@ -3114,29 +3153,44 @@
             </div>
           ` : ''}
 
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${filtered.map(idea => `
-              <article class="rk-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-                <div>
-                  <div class="flex items-center justify-between gap-2 mb-2">
-                    <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 font-semibold">${esc(idea.category)}</span>
-                    <span class="text-[11px] text-zinc-400">${esc(idea.difficulty)} · ${esc(idea.investment)} Inv.</span>
-                  </div>
-                  <h3 class="font-bold text-base">${esc(idea.title)}</h3>
-                  <p class="text-xs text-zinc-400 mt-2 leading-relaxed">${esc(idea.summary)}</p>
-                  <div class="mt-3 text-xs space-y-1 text-zinc-400">
-                    <p><strong class="text-zinc-200">Model:</strong> ${esc(idea.earningModel)}</p>
-                    <p><strong class="text-zinc-200">Time to Start:</strong> ${esc(idea.timeToStart)}</p>
-                  </div>
-                  <div class="flex flex-wrap gap-1 mt-3">
-                    ${idea.skills.map(s => `<span class="px-2 py-0.5 rounded-full text-[10px] rk-elevated text-zinc-300">${esc(s)}</span>`).join('')}
-                  </div>
-                </div>
-                <button type="button" data-open-wfh="${esc(idea.id)}" class="w-full py-2 rounded-xl rk-elevated hover:bg-amber-500 hover:text-zinc-950 font-semibold text-xs transition">
-                  View Step-by-Step Guide →
-                </button>
-              </article>
-            `).join('')}
+          <div class="rk-table-wrap scrollbar-thin">
+            <table class="rk-table">
+              <thead>
+                <tr>
+                  <th>Income Idea &amp; Overview</th>
+                  <th>Category</th>
+                  <th>Inv. / Difficulty</th>
+                  <th>Earning Model &amp; Ramp</th>
+                  <th>Key Skills</th>
+                  <th class="text-right">Playbook</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(idea => `
+                  <tr>
+                    <td class="min-w-[210px] max-w-[290px]">
+                      <div class="font-bold text-xs text-zinc-100">${esc(idea.title)}</div>
+                      <div class="text-[10.5px] text-zinc-400 mt-0.5">${esc(idea.summary)}</div>
+                    </td>
+                    <td class="whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/10 text-amber-400 font-semibold">${esc(idea.category)}</span></td>
+                    <td class="whitespace-nowrap">
+                      <div class="text-zinc-200">${esc(idea.investment)} Inv.</div>
+                      <div class="text-[10.5px] text-zinc-400">${esc(idea.difficulty)}</div>
+                    </td>
+                    <td class="min-w-[160px]">
+                      <div class="font-medium text-emerald-400">${esc(idea.earningModel)}</div>
+                      <div class="text-[10.5px] text-zinc-400 mt-0.5">Start: ${esc(idea.timeToStart)}</div>
+                    </td>
+                    <td class="min-w-[160px]">
+                      <div class="flex flex-wrap gap-1">${idea.skills.map(s => `<span class="px-1.5 py-0.2 rounded rk-elevated text-zinc-300 text-[10px]">${esc(s)}</span>`).join('')}</div>
+                    </td>
+                    <td class="whitespace-nowrap text-right">
+                      <button type="button" data-open-wfh="${esc(idea.id)}" class="px-2.5 py-1 rounded-md rk-elevated hover:bg-amber-500 hover:text-zinc-950 font-semibold text-[11px] transition">Guide →</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
           </div>
         </section>
       `;
@@ -3187,40 +3241,53 @@
             </select>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${filtered.map(v => {
-              const badgeCls = v.policyStatus.includes('Verified')
-                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                : 'bg-amber-500/15 text-amber-400 border-amber-500/30';
-              return `
-                <article class="rk-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-                  <div>
-                    <div class="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 class="font-bold text-base">${esc(v.name)}</h3>
-                        <p class="text-xs text-zinc-400">${esc(v.city)}, ${esc(v.country)} · ${esc(v.industry)}</p>
-                      </div>
-                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls} shrink-0">${esc(v.policyStatus)}</span>
-                    </div>
-                    <div class="mt-3 space-y-2 text-xs text-zinc-400 leading-relaxed">
-                      <p><strong class="text-zinc-200">Visa Policy:</strong> ${esc(v.visaPolicy)}</p>
-                      <p><strong class="text-zinc-200">Relocation Support:</strong> ${esc(v.relocation)}</p>
-                      <p><strong class="text-zinc-200">Candidate Reach:</strong> ${esc(v.hiresFrom)}</p>
-                      <p><strong class="text-zinc-200">Immigration Context:</strong> ${esc(v.immigrationNote)}</p>
-                    </div>
-                    <div class="flex flex-wrap gap-1 mt-3">
-                      ${v.roles.map(r => `<span class="px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/10 text-indigo-300">${esc(r)}</span>`).join('')}
-                    </div>
-                  </div>
-                  <div class="flex items-center justify-between pt-3 border-t border-zinc-800/70">
-                    <span class="text-[10px] text-zinc-500">Checked: ${esc(v.verified)}</span>
-                    <a href="${esc(v.careers)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition">
-                      Official Careers <i data-lucide="external-link" class="w-3 h-3"></i>
-                    </a>
-                  </div>
-                </article>
-              `;
-            }).join('')}
+          <div class="rk-table-wrap scrollbar-thin">
+            <table class="rk-table">
+              <thead>
+                <tr>
+                  <th>Company &amp; Hub</th>
+                  <th>Policy Status</th>
+                  <th>Visa &amp; Immigration Context</th>
+                  <th>Relocation &amp; Candidate Reach</th>
+                  <th>Target Roles</th>
+                  <th class="text-right">Careers</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(v => {
+                  const badgeCls = v.policyStatus.includes('Verified')
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                  return `
+                    <tr>
+                      <td class="min-w-[155px]">
+                        <div class="font-bold text-xs text-zinc-100">${esc(v.name)}</div>
+                        <div class="text-[10.5px] text-amber-400/90">${esc(v.city)}, ${esc(v.country)}</div>
+                        <div class="text-[10px] text-zinc-500">${esc(v.industry)}</div>
+                      </td>
+                      <td class="whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls}">${esc(v.policyStatus)}</span>
+                        <div class="text-[10px] text-zinc-500 mt-1">Checked ${esc(v.verified)}</div>
+                      </td>
+                      <td class="min-w-[210px] max-w-[270px] text-[10.5px] text-zinc-300 space-y-0.5">
+                        <div>${esc(v.visaPolicy)}</div>
+                        <div class="text-zinc-500">${esc(v.immigrationNote)}</div>
+                      </td>
+                      <td class="min-w-[180px] max-w-[240px] text-[10.5px] text-zinc-400 space-y-0.5">
+                        <div><strong class="text-zinc-300">Reloc:</strong> ${esc(v.relocation)}</div>
+                        <div><strong class="text-zinc-300">Reach:</strong> ${esc(v.hiresFrom)}</div>
+                      </td>
+                      <td class="min-w-[140px]">
+                        <div class="flex flex-wrap gap-1">${v.roles.map(r => `<span class="px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 text-[10px]">${esc(r)}</span>`).join('')}</div>
+                      </td>
+                      <td class="whitespace-nowrap text-right">
+                        <a href="${esc(v.careers)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-[11px]">Jobs ↗</a>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
           </div>
         </section>
       `;
@@ -3306,24 +3373,42 @@
             ${cats.map(cat => `<button type="button" data-biz-cat="${esc(cat)}" class="px-3.5 py-1.5 rounded-xl text-xs font-medium transition ${state.bizFilter.category === cat ? 'bg-amber-500 text-zinc-950 font-semibold' : 'rk-surface text-zinc-300'}">${cat === 'ALL' ? 'All Businesses' : esc(cat)}</button>`).join('')}
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${filtered.map(b => `
-              <article class="rk-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-                <div>
-                  <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 font-semibold">${esc(b.category)}</span>
-                  <h3 class="font-bold text-base mt-2">${esc(b.title)}</h3>
-                  <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">${esc(b.overview)}</p>
-                  <div class="mt-3 rk-elevated rounded-xl p-2.5 text-xs">
-                    <span class="text-[10px] text-zinc-500 block">Estimated Startup Investment</span>
-                    <span class="font-semibold text-amber-400">${esc(b.investmentRange)}</span>
-                  </div>
-                </div>
-                <div class="flex gap-2">
-                  <button type="button" data-open-biz="${esc(b.id)}" class="flex-1 py-2 rounded-xl rk-elevated hover:bg-amber-500 hover:text-zinc-950 font-semibold text-xs transition">Launch Blueprint</button>
-                  <button type="button" data-load-biz-calc="${esc(b.id)}" class="px-3 py-2 rounded-xl rk-elevated hover:border-amber-500/40 text-xs" title="Load into calculator"><i data-lucide="calculator" class="w-3.5 h-3.5 text-amber-400"></i></button>
-                </div>
-              </article>
-            `).join('')}
+          <div class="rk-table-wrap scrollbar-thin">
+            <table class="rk-table">
+              <thead>
+                <tr>
+                  <th>Business Idea &amp; Overview</th>
+                  <th>Category</th>
+                  <th>Est. Investment</th>
+                  <th>Location &amp; Revenue Model</th>
+                  <th>Default Mo. Profit</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(b => `
+                  <tr>
+                    <td class="min-w-[200px] max-w-[280px]">
+                      <div class="font-bold text-xs text-zinc-100">${esc(b.title)}</div>
+                      <div class="text-[10.5px] text-zinc-400 mt-0.5">${esc(b.overview)}</div>
+                    </td>
+                    <td class="whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/15 text-indigo-300 font-semibold">${esc(b.category)}</span></td>
+                    <td class="min-w-[140px] font-medium text-amber-400">${esc(b.investmentRange)}</td>
+                    <td class="min-w-[190px] max-w-[250px] text-[10.5px] text-zinc-400 space-y-0.5">
+                      <div><strong class="text-zinc-300">Space:</strong> ${esc(b.location)}</div>
+                      <div><strong class="text-zinc-300">Model:</strong> ${esc(b.revenueModel)}</div>
+                    </td>
+                    <td class="whitespace-nowrap font-mono text-emerald-400">+$${(b.defaultRevenue - b.defaultExpense).toLocaleString()}/mo</td>
+                    <td class="whitespace-nowrap text-right">
+                      <div class="inline-flex items-center gap-1.5">
+                        <button type="button" data-open-biz="${esc(b.id)}" class="px-2.5 py-1 rounded-md rk-elevated hover:bg-amber-500 hover:text-zinc-950 font-semibold text-[11px] transition">Blueprint</button>
+                        <button type="button" data-load-biz-calc="${esc(b.id)}" class="p-1.5 rounded rk-elevated hover:border-amber-500/40" title="Load into calculator"><i data-lucide="calculator" class="w-3.5 h-3.5 text-amber-400"></i></button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
           </div>
         </section>
       `;
@@ -3445,23 +3530,29 @@
                 <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5"></i>
                 <span><strong>Safe Blind-Date Rule:</strong> Always meet in a busy, well-lit public venue, arrange your own transport both ways, and share your live location with a trusted friend.</span>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                ${BLIND_DATE_PLACES.map(pl => `
-                  <article class="rk-card rounded-2xl p-5 flex flex-col justify-between gap-3">
-                    <div>
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400">${esc(pl.type)}</span>
-                        <span class="text-xs font-mono text-emerald-400">${esc(pl.budget)}</span>
-                      </div>
-                      <h3 class="font-bold text-base mt-2">${esc(pl.spot)}</h3>
-                      <p class="text-xs text-zinc-400 mt-0.5">${esc(pl.city)} · Best: ${esc(pl.bestTime)}</p>
-                      <p class="text-xs text-zinc-300 mt-2.5 leading-relaxed">${esc(pl.whyItWorks)}</p>
-                    </div>
-                    <div class="pt-2.5 border-t border-zinc-800/70 text-[11px] text-emerald-400">
-                      <strong>Safety:</strong> <span class="text-zinc-400">${esc(pl.safety)}</span>
-                    </div>
-                  </article>
-                `).join('')}
+              <div class="rk-table-wrap scrollbar-thin">
+                <table class="rk-table">
+                  <thead>
+                    <tr>
+                      <th>City</th>
+                      <th>Recommended Blind-Date Spot</th>
+                      <th>Type &amp; Budget</th>
+                      <th>Best Time</th>
+                      <th>Why It Works &amp; Safety</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${BLIND_DATE_PLACES.map(pl => `
+                      <tr>
+                        <td class="font-semibold text-zinc-200 whitespace-nowrap">${esc(pl.city)}</td>
+                        <td class="font-bold text-xs text-amber-400 min-w-[170px]">${esc(pl.spot)}</td>
+                        <td class="whitespace-nowrap"><span class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 text-[10px]">${esc(pl.type)}</span> <span class="font-mono text-emerald-400 ml-1">${esc(pl.budget)}</span></td>
+                        <td class="whitespace-nowrap text-zinc-400">${esc(pl.bestTime)}</td>
+                        <td class="min-w-[220px] text-[10.5px] text-zinc-300"><div>${esc(pl.whyItWorks)}</div><div class="text-emerald-400/90 mt-0.5">Safety: ${esc(pl.safety)}</div></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
               </div>
             ` : state.datingSubTab === 'ideas' ? `
               <div class="flex flex-wrap gap-1.5 mb-4">
@@ -3469,17 +3560,29 @@
                   <button type="button" data-dating-idea-cat="${esc(cat)}" class="px-3 py-1.5 rounded-lg text-xs font-medium ${state.datingIdeaCat === cat ? 'bg-rose-500 text-white font-semibold' : 'rk-surface text-zinc-300'}">${cat === 'ALL' ? 'All Ideas' : esc(cat)}</button>
                 `).join('')}
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                ${DATING_IDEAS.filter(di => state.datingIdeaCat === 'ALL' || di.category === state.datingIdeaCat).map(di => `
-                  <article class="rk-card rounded-2xl p-5">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-400">${esc(di.category)}</span>
-                      <span class="text-[11px] text-zinc-400">${esc(di.budget)} · ${esc(di.vibe)}</span>
-                    </div>
-                    <h3 class="font-bold text-base">${esc(di.title)}</h3>
-                    <p class="text-xs text-zinc-300 mt-2 leading-relaxed">${esc(di.desc)}</p>
-                  </article>
-                `).join('')}
+              <div class="rk-table-wrap scrollbar-thin">
+                <table class="rk-table">
+                  <thead>
+                    <tr>
+                      <th>Dating Idea</th>
+                      <th>Category</th>
+                      <th>Budget</th>
+                      <th>Vibe</th>
+                      <th>How To Do It</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${DATING_IDEAS.filter(di => state.datingIdeaCat === 'ALL' || di.category === state.datingIdeaCat).map(di => `
+                      <tr>
+                        <td class="font-bold text-xs text-zinc-100 whitespace-nowrap">${esc(di.title)}</td>
+                        <td class="whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/15 text-rose-400 font-semibold">${esc(di.category)}</span></td>
+                        <td class="whitespace-nowrap font-mono text-emerald-400">${esc(di.budget)}</td>
+                        <td class="whitespace-nowrap text-zinc-400">${esc(di.vibe)}</td>
+                        <td class="text-zinc-300">${esc(di.desc)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
               </div>
             ` : `
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -3654,18 +3757,29 @@
           <div class="flex flex-wrap gap-1.5 mb-5">
             ${cats.map(c => `<button type="button" data-tool-cat="${esc(c)}" class="px-3 py-1.5 rounded-lg text-xs font-medium ${state.toolsCategory === c ? 'bg-amber-500 text-zinc-950 font-semibold' : 'rk-surface text-zinc-300'}">${c === 'ALL' ? 'All Categories' : esc(c)}</button>`).join('')}
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            ${list.map(t => `
-              <article class="rk-card rounded-2xl p-5 flex flex-col justify-between gap-3">
-                <div>
-                  <span class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">${esc(t.cat)}</span>
-                  <h3 class="font-bold text-base mt-1">${esc(t.name)}</h3>
-                  <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">${esc(t.desc)}</p>
-                  <p class="text-[11px] text-zinc-500 mt-2"><strong class="text-zinc-300">Pricing:</strong> ${esc(t.pricing)}</p>
-                </div>
-                <a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-amber-400 hover:underline flex items-center gap-1 pt-2 border-t border-zinc-800/60">Official Website <i data-lucide="external-link" class="w-3 h-3"></i></a>
-              </article>
-            `).join('')}
+          <div class="rk-table-wrap scrollbar-thin">
+            <table class="rk-table">
+              <thead>
+                <tr>
+                  <th>Tool</th>
+                  <th>Category</th>
+                  <th>What It Does</th>
+                  <th>Pricing Overview</th>
+                  <th class="text-right">Website</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map(t => `
+                  <tr>
+                    <td class="font-bold text-xs text-zinc-100 whitespace-nowrap">${esc(t.name)}</td>
+                    <td class="whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/10 text-amber-400 font-semibold">${esc(t.cat)}</span></td>
+                    <td class="text-zinc-300">${esc(t.desc)}</td>
+                    <td class="text-zinc-400 whitespace-nowrap">${esc(t.pricing)}</td>
+                    <td class="whitespace-nowrap text-right"><a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline font-semibold">Visit ↗</a></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
           </div>
         `;
       } else if (tab === 'calculator') {
@@ -3864,9 +3978,7 @@
               <button data-nav="jobs" class="mt-4 px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-semibold text-xs">Go to Jobs Dashboard</button>
             </div>
           ` : `
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              ${saved.map(renderJobCard).join('')}
-            </div>
+            ${renderJobsTable(saved)}
           `}
         </section>
       `;
@@ -3967,7 +4079,7 @@
         if (f.q && !`${b.name} ${b.focus} ${b.cat} ${b.model}`.toLowerCase().includes(f.q.toLowerCase())) return false;
         return true;
       });
-      const perPage = f.showAll ? filtered.length || 1 : 25;
+      const perPage = f.showAll ? filtered.length || 1 : 50;
       const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
       if (f.page > totalPages) f.page = totalPages;
       const start = (f.page - 1) * perPage;
@@ -3986,7 +4098,7 @@
                 ★ Saved (${state.favBoardRanks.size})
               </button>
               <button id="toggleShowAllBoardsBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold rk-surface hover:border-amber-500/40">
-                ${f.showAll ? 'Paginate (25/pg)' : 'Show All 100'}
+                ${f.showAll ? 'Paginate (50/pg)' : 'Show All 100'}
               </button>
             </div>
           </div>
@@ -4006,29 +4118,39 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-            ${pageItems.map(b => {
-              const isFav = state.favBoardRanks.has(b.rank);
-              return `
-                <article class="rk-card rounded-2xl p-4 flex flex-col justify-between gap-3">
-                  <div>
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="flex items-center gap-2 min-w-0">
-                        <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 font-bold shrink-0">#${b.rank}</span>
-                        <h3 class="font-bold text-sm truncate" title="${esc(b.name)}">${esc(b.name)}</h3>
-                      </div>
-                      <button type="button" data-fav-board="${b.rank}" class="p-1 rounded-md text-xs ${isFav ? 'text-amber-400' : 'text-zinc-500 hover:text-amber-400'}" title="Save platform">★</button>
-                    </div>
-                    <p class="text-[11px] text-indigo-400 font-medium mt-2">${esc(b.cat)}</p>
-                    <p class="text-xs text-zinc-300 mt-1 leading-relaxed">${esc(b.focus)}</p>
-                  </div>
-                  <div class="flex items-center justify-between pt-2.5 border-t border-zinc-800/60 text-[11px]">
-                    <span class="text-zinc-500 truncate">${esc(b.model)}</span>
-                    <a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline font-semibold shrink-0 ml-2">Visit ↗</a>
-                  </div>
-                </article>
-              `;
-            }).join('')}
+          <div class="rk-table-wrap scrollbar-thin">
+            <table class="rk-table">
+              <thead>
+                <tr>
+                  <th class="w-12">#</th>
+                  <th>Platform</th>
+                  <th>Category</th>
+                  <th>Primary Focus &amp; Niche</th>
+                  <th>Pricing / Access Model</th>
+                  <th class="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pageItems.map(b => {
+                  const isFav = state.favBoardRanks.has(b.rank);
+                  return `
+                    <tr>
+                      <td class="font-mono font-bold text-amber-400">#${b.rank}</td>
+                      <td class="font-bold text-xs text-zinc-100 whitespace-nowrap">${esc(b.name)}</td>
+                      <td class="whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/10 text-indigo-300 font-medium">${esc(b.cat)}</span></td>
+                      <td class="text-zinc-300">${esc(b.focus)}</td>
+                      <td class="whitespace-nowrap text-zinc-400">${esc(b.model)}</td>
+                      <td class="whitespace-nowrap text-right">
+                        <div class="inline-flex items-center gap-2">
+                          <button type="button" data-fav-board="${b.rank}" class="text-sm leading-none ${isFav ? 'text-amber-400' : 'text-zinc-500 hover:text-amber-400'}" title="Save platform">★</button>
+                          <a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md rk-elevated hover:bg-amber-500 hover:text-zinc-950 font-semibold text-[11px] transition">Visit ↗</a>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
           </div>
 
           ${!f.showAll && totalPages > 1 ? `
@@ -4108,47 +4230,46 @@
             </div>
           </div>
 
-          <!-- DETAILED ROLE BREAKDOWN CARDS -->
-          <h2 class="text-lg font-bold mb-4">High-Demand Remote Roles Breakdown</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-            ${FUTURE_REMOTE_JOBS.map(j => `
-              <article class="rk-card rounded-2xl p-5 flex flex-col justify-between gap-3">
-                <div>
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 class="font-bold text-base">${esc(j.title)}</h3>
-                      <span class="text-[11px] text-amber-400 font-medium">${esc(j.wefRank)}</span>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono font-bold text-xs shrink-0">+${j.blsGrowth}%</span>
-                  </div>
-                  <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
-                    <div class="rk-elevated rounded-lg p-2">
-                      <span class="text-[10px] text-zinc-500 block">2025 Median Pay</span>
-                      <span class="font-mono font-semibold text-zinc-100">$${j.medianPayUsd.toLocaleString()}</span>
-                    </div>
-                    <div class="rk-elevated rounded-lg p-2">
-                      <span class="text-[10px] text-zinc-500 block">10-Yr New Jobs</span>
-                      <span class="font-semibold text-sky-400">${esc(j.newJobs10Yr)}</span>
-                    </div>
-                    <div class="rk-elevated rounded-lg p-2">
-                      <span class="text-[10px] text-zinc-500 block">Remote Fit</span>
-                      <span class="font-semibold text-emerald-400">${esc(j.remoteFit)}</span>
-                    </div>
-                  </div>
-                  <p class="text-xs text-zinc-300 mt-3 leading-relaxed">${esc(j.drivers)}</p>
-                  <div class="flex flex-wrap gap-1 mt-3">
-                    ${j.skills.map(s => `<span class="px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/10 text-indigo-300">${esc(s)}</span>`).join('')}
-                  </div>
-                </div>
-                <div class="flex items-center justify-between pt-2.5 border-t border-zinc-800/70 text-[11px]">
-                  <span class="text-zinc-500">Source: ${esc(j.sourceName)}</span>
-                  <a href="${esc(j.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Official BLS Page ↗</a>
-                </div>
-              </article>
-            `).join('')}
+          <!-- DETAILED ROLE BREAKDOWN TABLE -->
+          <h2 class="text-lg font-bold mb-3">High-Demand Remote Roles Breakdown (2025–2035)</h2>
+          <div class="rk-table-wrap scrollbar-thin mb-8">
+            <table class="rk-table">
+              <thead>
+                <tr>
+                  <th>Occupation &amp; WEF Signal</th>
+                  <th>10-Yr Growth</th>
+                  <th>2025 Median Pay</th>
+                  <th>10-Yr New Jobs</th>
+                  <th>Remote Fit</th>
+                  <th>Core Skills &amp; Demand Drivers</th>
+                  <th class="text-right">Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${FUTURE_REMOTE_JOBS.map(j => `
+                  <tr>
+                    <td class="min-w-[180px]">
+                      <div class="font-bold text-xs text-zinc-100">${esc(j.title)}</div>
+                      <div class="text-[10px] text-amber-400 mt-0.5">${esc(j.wefRank)}</div>
+                    </td>
+                    <td class="whitespace-nowrap font-mono font-bold text-emerald-400">+${j.blsGrowth}%</td>
+                    <td class="whitespace-nowrap font-mono font-semibold text-zinc-100">$${j.medianPayUsd.toLocaleString()}</td>
+                    <td class="whitespace-nowrap text-sky-400 font-medium">${esc(j.newJobs10Yr)}</td>
+                    <td class="whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-400">${esc(j.remoteFit)}</span></td>
+                    <td class="min-w-[230px] max-w-[320px]">
+                      <div class="flex flex-wrap gap-1 mb-1">${j.skills.map(s => `<span class="px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 text-[10px]">${esc(s)}</span>`).join('')}</div>
+                      <div class="text-[10.5px] text-zinc-400">${esc(j.drivers)}</div>
+                    </td>
+                    <td class="whitespace-nowrap text-right">
+                      <a href="${esc(j.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline font-semibold">BLS ↗</a>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
           </div>
 
-          <!-- RELATED INTELLIGENCE: FASTEST-GROWING SKILLS & AUTOMATION SHIFT -->
+                    <!-- RELATED INTELLIGENCE: FASTEST-GROWING SKILLS & AUTOMATION SHIFT -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="rk-surface rounded-2xl p-5">
               <h3 class="font-bold text-sm text-amber-400 mb-2">Fastest-Growing Skills (WEF 2025)</h3>
@@ -4818,7 +4939,7 @@
       ['resetJobFiltersBtn', 'emptyResetFiltersBtn'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', () => {
-          state.jobFilter = { q: '', country: 'ALL', indiaEligible: 'ALL', minSalary: '', experience: 'ALL', employmentType: 'ALL', tech: '', visa: 'ALL', workMode: 'ALL', sheet: 'ALL', sort: 'latest', page: 1, perPage: 12 };
+          state.jobFilter = { q: '', country: 'ALL', indiaEligible: 'ALL', minSalary: '', experience: 'ALL', employmentType: 'ALL', tech: '', visa: 'ALL', workMode: 'ALL', sheet: 'ALL', sort: 'latest', page: 1, perPage: 25 };
           renderApp();
         });
       });
