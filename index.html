@@ -21,6 +21,8 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -175,6 +177,15 @@
     }
     .rk-table tbody tr:hover {
       background-color: rgba(245, 158, 11, 0.045);
+    }
+    .rk-map-country {
+      transition: fill 0.16s ease, opacity 0.16s ease, stroke-width 0.16s ease;
+    }
+    .rk-map-country.is-clickable {
+      cursor: pointer;
+    }
+    .rk-map-country.is-clickable:hover {
+      filter: brightness(1.18);
     }
   </style>
 </head>
@@ -752,6 +763,7 @@
     const REMOTE_COUNTRIES = [
       {
         id: 'portugal',
+        isoNum: '620',
         flag: '🇵🇹',
         name: 'Portugal',
         region: 'Europe',
@@ -773,6 +785,12 @@
         coworking: 'Extensive (Lisbon, Porto, Madeira, Ericeira)',
         qolScore: 9.0,
         cities: ['Lisbon', 'Porto', 'Ericeira', 'Madeira'],
+        cityHubs: [
+          { name: 'Lisbon', coords: [-9.1340, 38.7122] },
+          { name: 'Porto', coords: [-8.6108, 41.1500] },
+          { name: 'Ericeira', coords: [-9.4155, 38.9630] },
+          { name: 'Madeira', coords: [-16.9167, 32.6500] }
+        ],
         indiaFriendly: true,
         tags: ['dn-visa', 'qol', 'us-eu-tz', 'india-friendly'],
         sourceUrl: 'https://www.globeia.com/blogs/digital-nomad-visa-countries',
@@ -780,6 +798,7 @@
       },
       {
         id: 'spain',
+        isoNum: '724',
         flag: '🇪🇸',
         name: 'Spain',
         region: 'Europe',
@@ -801,6 +820,12 @@
         coworking: 'Abundant in Barcelona, Madrid, Valencia, Málaga',
         qolScore: 9.1,
         cities: ['Barcelona', 'Madrid', 'Valencia', 'Málaga'],
+        cityHubs: [
+          { name: 'Barcelona', coords: [2.1769, 41.3825] },
+          { name: 'Madrid', coords: [-3.7033, 40.4169] },
+          { name: 'Valencia', coords: [-0.3764, 39.4700] },
+          { name: 'Málaga', coords: [-4.4167, 36.7167] }
+        ],
         indiaFriendly: true,
         tags: ['dn-visa', 'fast-internet', 'qol', 'us-eu-tz', 'india-friendly'],
         sourceUrl: 'https://opaige.com/blog/digital-nomad-visa-guide-2025',
@@ -808,6 +833,7 @@
       },
       {
         id: 'thailand',
+        isoNum: '764',
         flag: '🇹🇭',
         name: 'Thailand',
         region: 'Southeast Asia',
@@ -829,6 +855,12 @@
         coworking: 'World-class nomad ecosystem in Chiang Mai & Bangkok',
         qolScore: 8.5,
         cities: ['Chiang Mai', 'Bangkok', 'Phuket', 'Koh Lanta'],
+        cityHubs: [
+          { name: 'Chiang Mai', coords: [98.9986, 18.7953] },
+          { name: 'Bangkok', coords: [100.5018, 13.7563] },
+          { name: 'Phuket', coords: [98.3815, 7.8765] },
+          { name: 'Koh Lanta', coords: [99.0358, 7.5880] }
+        ],
         indiaFriendly: true,
         tags: ['cheapest', 'fast-internet', 'dn-visa', 'india-friendly'],
         sourceUrl: 'https://www.travelwithhello.com/blog/best-countries-digital-nomads',
@@ -836,6 +868,7 @@
       },
       {
         id: 'uae',
+        isoNum: '784',
         flag: '🇦🇪',
         name: 'UAE (Dubai)',
         region: 'Middle East',
@@ -857,6 +890,10 @@
         coworking: 'Premium hubs across DIFC, Downtown, Marina',
         qolScore: 8.9,
         cities: ['Dubai', 'Abu Dhabi'],
+        cityHubs: [
+          { name: 'Dubai', coords: [55.2800, 25.2300] },
+          { name: 'Abu Dhabi', coords: [54.3666, 24.4667] }
+        ],
         indiaFriendly: true,
         tags: ['fast-internet', 'qol', 'dn-visa', 'india-friendly', 'us-eu-tz'],
         sourceUrl: 'https://www.travelwithhello.com/blog/best-countries-digital-nomads',
@@ -864,6 +901,7 @@
       },
       {
         id: 'estonia',
+        isoNum: '233',
         flag: '🇪🇪',
         name: 'Estonia',
         region: 'Europe',
@@ -885,6 +923,10 @@
         coworking: 'Strong startup & tech spaces in Tallinn',
         qolScore: 8.6,
         cities: ['Tallinn', 'Tartu'],
+        cityHubs: [
+          { name: 'Tallinn', coords: [24.7535, 59.4370] },
+          { name: 'Tartu', coords: [26.7251, 58.3806] }
+        ],
         indiaFriendly: true,
         tags: ['dn-visa', 'qol', 'us-eu-tz'],
         sourceUrl: 'https://www.e-resident.gov.ee/nomadvisa/',
@@ -892,6 +934,7 @@
       },
       {
         id: 'japan',
+        isoNum: '392',
         flag: '🇯🇵',
         name: 'Japan',
         region: 'East Asia',
@@ -913,6 +956,12 @@
         coworking: 'Abundant high-quiet spaces in Tokyo, Fukuoka, Osaka',
         qolScore: 9.2,
         cities: ['Tokyo', 'Fukuoka', 'Osaka', 'Kyoto'],
+        cityHubs: [
+          { name: 'Tokyo', coords: [139.6917, 35.6895] },
+          { name: 'Fukuoka', coords: [130.4100, 33.5950] },
+          { name: 'Osaka', coords: [135.5000, 34.6670] },
+          { name: 'Kyoto', coords: [135.7500, 35.0330] }
+        ],
         indiaFriendly: false,
         tags: ['fast-internet', 'qol', 'dn-visa'],
         sourceUrl: 'https://www.mofa.go.jp/ca/fna/pagewe_000001_00046.html',
@@ -920,6 +969,7 @@
       },
       {
         id: 'georgia',
+        isoNum: '268',
         flag: '🇬🇪',
         name: 'Georgia',
         region: 'Eurasia',
@@ -941,6 +991,10 @@
         coworking: 'Growing café & coworking culture in Tbilisi',
         qolScore: 7.9,
         cities: ['Tbilisi', 'Batumi'],
+        cityHubs: [
+          { name: 'Tbilisi', coords: [44.8000, 41.7170] },
+          { name: 'Batumi', coords: [41.6000, 41.6170] }
+        ],
         indiaFriendly: true,
         tags: ['cheapest', 'us-eu-tz', 'india-friendly'],
         sourceUrl: 'https://www.travelwithhello.com/blog/best-countries-digital-nomads',
@@ -948,6 +1002,7 @@
       },
       {
         id: 'indonesia',
+        isoNum: '360',
         flag: '🇮🇩',
         name: 'Indonesia (Bali)',
         region: 'Southeast Asia',
@@ -969,6 +1024,10 @@
         coworking: 'Massive community in Canggu, Ubud, Uluwatu',
         qolScore: 8.3,
         cities: ['Canggu', 'Ubud', 'Sanur', 'Seminyak'],
+        cityHubs: [
+          { name: 'Canggu', coords: [115.1353, -8.6475] },
+          { name: 'Ubud', coords: [115.2651, -8.5079] }
+        ],
         indiaFriendly: true,
         tags: ['cheapest', 'dn-visa', 'india-friendly'],
         sourceUrl: 'https://www.travelwithhello.com/blog/best-countries-digital-nomads',
@@ -976,6 +1035,7 @@
       },
       {
         id: 'mexico',
+        isoNum: '484',
         flag: '🇲🇽',
         name: 'Mexico',
         region: 'North America',
@@ -997,6 +1057,12 @@
         coworking: 'Thriving spaces in Roma/Condesa (CDMX) & Playa',
         qolScore: 8.2,
         cities: ['Mexico City', 'Playa del Carmen', 'Oaxaca', 'Mérida'],
+        cityHubs: [
+          { name: 'Mexico City', coords: [-99.1457, 19.4207] },
+          { name: 'Playa del Carmen', coords: [-87.3190, 20.3973] },
+          { name: 'Oaxaca', coords: [-96.6699, 17.0827] },
+          { name: 'Mérida', coords: [-89.6343, 21.0378] }
+        ],
         indiaFriendly: false,
         tags: ['cheapest', 'dn-visa', 'us-eu-tz'],
         sourceUrl: 'https://opaige.com/blog/digital-nomad-visa-guide-2025',
@@ -1004,6 +1070,7 @@
       },
       {
         id: 'malaysia',
+        isoNum: '458',
         flag: '🇲🇾',
         name: 'Malaysia',
         region: 'Southeast Asia',
@@ -1025,6 +1092,11 @@
         coworking: 'Modern coworking hubs across KL & Penang',
         qolScore: 8.4,
         cities: ['Kuala Lumpur', 'Penang', 'Langkawi'],
+        cityHubs: [
+          { name: 'Kuala Lumpur', coords: [101.7000, 3.1667] },
+          { name: 'Penang', coords: [100.3292, 5.4144] },
+          { name: 'Langkawi', coords: [99.7320, 6.2775] }
+        ],
         indiaFriendly: true,
         tags: ['cheapest', 'dn-visa', 'india-friendly'],
         sourceUrl: 'https://boundlesshq.com/blog/best-countries-for-remote-workers/',
@@ -1032,6 +1104,7 @@
       },
       {
         id: 'croatia',
+        isoNum: '191',
         flag: '🇭🇷',
         name: 'Croatia',
         region: 'Europe',
@@ -1053,6 +1126,11 @@
         coworking: 'Active hubs in Zagreb, Split, Dubrovnik',
         qolScore: 8.6,
         cities: ['Split', 'Zagreb', 'Zadar'],
+        cityHubs: [
+          { name: 'Split', coords: [16.4400, 43.5100] },
+          { name: 'Zagreb', coords: [15.9772, 45.8131] },
+          { name: 'Zadar', coords: [15.2275, 44.1142] }
+        ],
         indiaFriendly: true,
         tags: ['dn-visa', 'qol', 'us-eu-tz'],
         sourceUrl: 'https://opaige.com/blog/digital-nomad-visa-guide-2025',
@@ -1060,6 +1138,8 @@
       },
       {
         id: 'singapore',
+        isoNum: '702',
+        coords: [103.8198, 1.3521],
         flag: '🇸🇬',
         name: 'Singapore',
         region: 'Southeast Asia',
@@ -1081,9 +1161,48 @@
         coworking: 'Extensive premium coworking across CBD',
         qolScore: 9.3,
         cities: ['Singapore'],
+        cityHubs: [
+          { name: 'Singapore', coords: [103.8198, 1.3521] }
+        ],
         indiaFriendly: true,
         tags: ['fast-internet', 'qol', 'india-friendly'],
         sourceUrl: 'https://boundlesshq.com/blog/best-countries-for-remote-workers/',
+        verified: VERIFIED_DATE,
+      },
+      {
+        id: 'india',
+        isoNum: '356',
+        flag: '🇮🇳',
+        name: 'India',
+        region: 'South Asia',
+        costTier: 'Low',
+        monthlyBudgetMin: 650,
+        monthlyBudgetMax: 1200,
+        budgetLabel: '$650–$1,200/mo',
+        internetMbps: 60,
+        internetLabel: '~60 Mbps fixed median / ~130 Mbps 5G mobile (200+ Mbps in coworking hubs)',
+        safety: 'Varies by city; active nomad hubs in Goa, Bengaluru & Dharamkot',
+        healthcare: 'Affordable modern private hospitals in metros; travel/health insurance advised',
+        taxNotes: 'Foreign remote workers staying <182 days generally remain non-resident; Indian residents check Section 44ADA / New Regime with a CA.',
+        timezone: 'IST (UTC+5:30)',
+        tzSuitability: 'Strong overlap with EU, Middle East & APAC',
+        dnVisa: false,
+        visaName: '1-Year e-Tourist Visa (No dedicated DN visa yet)',
+        visaDetails: 'No dedicated digital nomad visa as of late 2026; remote visitors use 1-yr multiple-entry e-Tourist Visa (~$40, 180 days/yr cap) via indianvisaonline.gov.in.',
+        accommodation: '$150–$500/mo (furnished 1BR / coliving)',
+        coworking: 'Thriving hubs in Goa (Anjuna/Assagao), Bengaluru, Mumbai, Pune & Dharamkot',
+        qolScore: 8.1,
+        cities: ['Goa', 'Bengaluru', 'Mumbai', 'Pune', 'Dharamkot'],
+        cityHubs: [
+          { name: 'Goa', coords: [74.1240, 15.2993] },
+          { name: 'Bengaluru', coords: [77.5940, 12.9720] },
+          { name: 'Mumbai', coords: [72.8830, 19.0730] },
+          { name: 'Pune', coords: [73.8550, 18.5200] },
+          { name: 'Dharamkot', coords: [76.2606, 32.1653] }
+        ],
+        indiaFriendly: true,
+        tags: ['cheapest', 'india-friendly'],
+        sourceUrl: 'https://indianvisaonline.gov.in/',
         verified: VERIFIED_DATE,
       },
     ];
@@ -3119,10 +3238,49 @@
           <div class="mb-6">
             <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Global Nomad Directory • Verified ${VERIFIED_DATE}</span>
             <h1 class="text-2xl sm:text-3xl font-extrabold mt-1">Remote-Friendly Countries</h1>
-            <p class="text-xs sm:text-sm text-zinc-400 mt-1">Compare monthly budgets, broadband speeds, tax residency considerations, and digital nomad visa routes. Select up to 3 countries to compare side by side.</p>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-1">Compare monthly budgets, broadband speeds, tax residency considerations, and digital nomad visa routes. Click any highlighted country on the map or table to compare up to 3 side by side.</p>
             <div class="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-300 flex items-start gap-2">
               <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
               <span><strong>Official Verification Notice:</strong> Monthly budgets, internet speeds, visa income thresholds, and tax residency rules are indicative snapshots as of ${VERIFIED_DATE} and change frequently. Always verify current eligibility with official government immigration portals and a qualified tax advisor.</span>
+            </div>
+          </div>
+
+          <!-- Interactive World Map of Remote-Friendly Countries -->
+          <div class="rk-surface rounded-2xl p-4 sm:p-5 mb-6 overflow-hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+              <div>
+                <h2 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                  <i data-lucide="globe-2" class="w-4 h-4 text-amber-400"></i>
+                  Global Remote-Friendly Hubs Map
+                  <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">${filtered.length} / ${REMOTE_COUNTRIES.length} highlighted</span>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/25">Equal Earth · UN 2026 Standard</span>
+                </h2>
+                <p class="text-[11px] text-zinc-400 mt-0.5">True-area Equal Earth projection (UN Res. A/RES/80/307, Sept 2026) with Natural Earth v5.1.2 boundaries · Hover for details or click to compare.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span> Digital Nomad Visa</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block"></span> e-Visa / Work Pass (India, Singapore)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></span> Selected to Compare</span>
+                <span class="inline-flex items-center gap-1.5 font-medium text-green-400"><span class="w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-green-400/40 inline-block"></span> City Hub</span>
+              </div>
+            </div>
+            <div id="countriesWorldMapWrap" class="relative w-full rounded-xl rk-elevated overflow-hidden" style="min-height: 260px;">
+              <div id="countriesWorldMap" class="w-full">
+                <div class="flex items-center justify-center h-64 text-xs text-zinc-400">Loading interactive world map...</div>
+              </div>
+              <div class="absolute top-3 right-3 z-10 flex flex-col gap-1.5 rk-surface/90 backdrop-blur-md rounded-xl p-1.5 shadow-lg border border-zinc-700/60" role="group" aria-label="Map zoom controls">
+                <button id="mapZoomInBtn" type="button" aria-label="Zoom in" title="Zoom in" class="w-8 h-8 rounded-lg rk-elevated hover:border-amber-500/50 hover:text-amber-400 flex items-center justify-center transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                </button>
+                <button id="mapZoomOutBtn" type="button" aria-label="Zoom out" title="Zoom out" class="w-8 h-8 rounded-lg rk-elevated hover:border-amber-500/50 hover:text-amber-400 flex items-center justify-center transition">
+                  <i data-lucide="minus" class="w-4 h-4"></i>
+                </button>
+                <button id="mapZoomResetBtn" type="button" aria-label="Reset map zoom" title="Reset zoom" class="w-8 h-8 rounded-lg rk-elevated hover:border-amber-500/50 hover:text-amber-400 flex items-center justify-center transition">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                </button>
+                <span id="mapZoomLevelBadge" class="text-[10px] font-mono text-center text-zinc-400 select-none">1.0x</span>
+              </div>
+              <div id="countriesMapTooltip" class="hidden pointer-events-none absolute z-20 max-w-xs rounded-xl rk-surface border border-amber-500/40 shadow-2xl p-3 text-xs backdrop-blur-md"></div>
             </div>
           </div>
 
@@ -4770,9 +4928,362 @@
     }
 
     // =========================================================================
+    // 8A. INTERACTIVE WORLD MAP (2026 UN EQUAL EARTH STANDARD + NATURAL EARTH v5.1.2)
+    // =========================================================================
+    let worldAtlasCache = null;
+    let worldAtlasPromise = null;
+    let mapZoomTransform = null;
+
+    function getFeatureIsoNum(ft) {
+      const p = ft && ft.properties ? ft.properties : {};
+      const raw = (p.ISO_N3_EH && p.ISO_N3_EH !== '-99') ? p.ISO_N3_EH
+        : (p.ISO_N3 && p.ISO_N3 !== '-99') ? p.ISO_N3
+        : (ft && ft.id !== undefined ? ft.id : '');
+      return raw ? String(raw).padStart(3, '0') : '';
+    }
+
+    function loadWorldAtlas() {
+      if (worldAtlasCache) return Promise.resolve(worldAtlasCache);
+      if (worldAtlasPromise) return worldAtlasPromise;
+      // Primary: Natural Earth v5.1.2 Admin-0 Countries GeoJSON (latest published NE vector release)
+      // Fallback: world-atlas@2.0.2 TopoJSON if GitHub CDN is unavailable
+      worldAtlasPromise = fetch('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson')
+        .then(res => {
+          if (!res.ok) throw new Error('NE v5.1.2 HTTP ' + res.status);
+          return res.json();
+        })
+        .then(geojson => {
+          worldAtlasCache = { type: 'geojson', features: geojson.features || [], bordersMesh: null };
+          return worldAtlasCache;
+        })
+        .catch(() =>
+          fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json')
+            .then(res => {
+              if (!res.ok) throw new Error('Atlas fallback HTTP ' + res.status);
+              return res.json();
+            })
+            .then(topo => {
+              const geo = topojson.feature(topo, topo.objects.countries);
+              const mesh = topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b);
+              worldAtlasCache = { type: 'topojson', features: geo.features || [], bordersMesh: mesh };
+              return worldAtlasCache;
+            })
+        )
+        .catch(err => {
+          worldAtlasPromise = null;
+          throw err;
+        });
+      return worldAtlasPromise;
+    }
+
+    function renderCountriesWorldMap() {
+      const container = document.getElementById('countriesWorldMap');
+      const wrap = document.getElementById('countriesWorldMapWrap');
+      const tooltip = document.getElementById('countriesMapTooltip');
+      if (!container || !wrap || !tooltip) return;
+
+      if (typeof d3 === 'undefined') {
+        container.innerHTML = '<div class="flex items-center justify-center h-56 text-xs text-zinc-400 p-4 text-center">Map library is loading or unavailable. You can still browse and compare all countries below.</div>';
+        return;
+      }
+
+      const f = state.countryFilter;
+      const matchingIds = new Set(
+        REMOTE_COUNTRIES.filter(c => {
+          if (f.q && !`${c.name} ${c.region} ${c.cities.join(' ')} ${c.visaName}`.toLowerCase().includes(f.q.toLowerCase())) return false;
+          if (f.preset !== 'ALL' && !c.tags.includes(f.preset)) return false;
+          return true;
+        }).map(c => c.id)
+      );
+      const comparedSet = new Set(f.compareIds);
+      const byIso = new Map(REMOTE_COUNTRIES.map(c => [c.isoNum, c]));
+
+      const draw = (atlas) => {
+        if (state.currentView !== 'countries' || !document.getElementById('countriesWorldMap')) return;
+
+        const isDark = document.documentElement.classList.contains('dark');
+        const frameBg = isDark ? '#0b0d13' : '#f1f5f9';
+        const oceanFill = isDark ? '#101625' : '#e2effa';
+        const sphereStroke = isDark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(15, 23, 42, 0.2)';
+        const baseLand = isDark ? '#252938' : '#d5dfe9';
+        const borderStroke = isDark ? '#0b0d13' : '#ffffff';
+        const dimmedHighlight = isDark ? 'rgba(245, 158, 11, 0.22)' : 'rgba(245, 158, 11, 0.28)';
+
+        const width = 960;
+        const height = 480;
+        const features = atlas.features || [];
+
+        // Equal Earth projection (adopted by UN General Assembly Res. A/RES/80/307, Sept 2026)
+        const sphere = { type: 'Sphere' };
+        const projection = d3.geoEqualEarth()
+          .fitExtent([[16, 14], [width - 16, height - 14]], sphere);
+        const path = d3.geoPath(projection);
+
+        container.innerHTML = '';
+        const svg = d3.select(container)
+          .append('svg')
+          .attr('viewBox', `0 0 ${width} ${height}`)
+          .attr('class', 'w-full h-auto block select-none cursor-grab active:cursor-grabbing')
+          .style('background', frameBg);
+
+        const viewport = svg.append('g').attr('class', 'rk-map-viewport');
+
+        // Equal Earth globe sphere ocean fill
+        viewport.append('path')
+          .datum(sphere)
+          .attr('d', path)
+          .attr('fill', oceanFill)
+          .attr('stroke', sphereStroke)
+          .attr('stroke-width', 1);
+
+        // Subtle graticule inside the Equal Earth sphere
+        const graticule = d3.geoGraticule10();
+        viewport.append('path')
+          .datum(graticule)
+          .attr('d', path)
+          .attr('fill', 'none')
+          .attr('stroke', isDark ? 'rgba(255,255,255,0.045)' : 'rgba(15,23,42,0.06)')
+          .attr('stroke-width', 0.55);
+
+        const getFill = (country) => {
+          if (!country) return baseLand;
+          if (comparedSet.has(country.id)) return '#6366f1';
+          if (!matchingIds.has(country.id)) return dimmedHighlight;
+          return country.dnVisa ? '#f59e0b' : '#0ea5e9';
+        };
+
+        const showTooltip = (event, country, hubName = null) => {
+          if (!country) return;
+          const isComp = comparedSet.has(country.id);
+          const hubHeader = hubName
+            ? `<div class="flex items-center gap-1.5 mb-1 text-[11px] font-semibold text-green-400"><span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span><span>${esc(hubName)} · City Hub</span></div>`
+            : '';
+          tooltip.innerHTML = `
+            ${hubHeader}
+            <div class="flex items-center justify-between gap-3 mb-1.5">
+              <span class="font-bold text-sm">${country.flag} ${esc(country.name)}</span>
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">QoL ${country.qolScore}/10</span>
+            </div>
+            <div class="space-y-1 text-[11px] text-zinc-300">
+              <div><span class="text-zinc-400">Budget:</span> <span class="font-mono text-emerald-400 font-semibold">${esc(country.budgetLabel)}</span></div>
+              <div><span class="text-zinc-400">Internet:</span> <span class="font-mono text-sky-400">~${country.internetMbps} Mbps</span></div>
+              <div><span class="text-zinc-400">Visa:</span> ${esc(country.visaName)}</div>
+              <div><span class="text-zinc-400">Hubs:</span> ${esc(country.cities.join(', '))}</div>
+            </div>
+            <div class="mt-2 pt-1.5 border-t border-zinc-800/70 text-[10px] font-semibold ${isComp ? 'text-indigo-400' : 'text-amber-400'}">
+              ${isComp ? '✓ Selected for comparison (click to remove)' : '+ Click to add to side-by-side comparison'}
+            </div>
+          `;
+          tooltip.classList.remove('hidden');
+          const rect = wrap.getBoundingClientRect();
+          const ttW = tooltip.offsetWidth || 240;
+          const ttH = tooltip.offsetHeight || 140;
+          let left = event.clientX - rect.left + 14;
+          let top = event.clientY - rect.top - 12;
+          if (left + ttW > rect.width - 8) left = Math.max(8, event.clientX - rect.left - ttW - 14);
+          if (top + ttH > rect.height - 8) top = Math.max(8, rect.height - ttH - 8);
+          if (top < 8) top = 8;
+          tooltip.style.left = left + 'px';
+          tooltip.style.top = top + 'px';
+        };
+
+        const hideTooltip = () => tooltip.classList.add('hidden');
+
+        const toggleCompare = (country) => {
+          if (!country) return;
+          const idx = state.countryFilter.compareIds.indexOf(country.id);
+          if (idx >= 0) {
+            state.countryFilter.compareIds.splice(idx, 1);
+          } else {
+            if (state.countryFilter.compareIds.length >= 3) {
+              showToast('You can compare up to 3 countries side by side.', 'warning');
+              return;
+            }
+            state.countryFilter.compareIds.push(country.id);
+          }
+          renderApp();
+        };
+
+        // Render country polygons
+        const featureByIso = new Map();
+        const countriesLayer = viewport.append('g')
+          .selectAll('path')
+          .data(features)
+          .join('path')
+          .each(function(d) {
+            const code = getFeatureIsoNum(d);
+            if (byIso.has(code)) featureByIso.set(code, d);
+          })
+          .attr('d', path)
+          .attr('fill', d => getFill(byIso.get(getFeatureIsoNum(d))))
+          .attr('stroke', d => {
+            const c = byIso.get(getFeatureIsoNum(d));
+            if (c && comparedSet.has(c.id)) return '#c7d2fe';
+            return borderStroke;
+          })
+          .attr('stroke-width', d => {
+            const c = byIso.get(getFeatureIsoNum(d));
+            return c && comparedSet.has(c.id) ? 1.4 : 0.45;
+          })
+          .attr('class', d => {
+            const c = byIso.get(getFeatureIsoNum(d));
+            return 'rk-map-country' + (c ? ' is-clickable' : '');
+          })
+          .on('mousemove', (event, d) => {
+            const c = byIso.get(getFeatureIsoNum(d));
+            if (c) showTooltip(event, c);
+            else hideTooltip();
+          })
+          .on('mouseleave', hideTooltip)
+          .on('click', (event, d) => {
+            const c = byIso.get(getFeatureIsoNum(d));
+            if (c) toggleCompare(c);
+          });
+
+        let meshPath = null;
+        if (atlas.bordersMesh) {
+          meshPath = viewport.append('path')
+            .datum(atlas.bordersMesh)
+            .attr('d', path)
+            .attr('fill', 'none')
+            .attr('stroke', borderStroke)
+            .attr('stroke-width', 0.45)
+            .attr('pointer-events', 'none');
+        }
+
+        // Green dot markers for all remote-friendly city hubs across the 13 countries
+        const markersGroup = viewport.append('g').attr('class', 'rk-city-hubs-layer');
+        const hubDotColor = '#22c55e';
+        const hubStrokeColor = isDark ? '#052e16' : '#ffffff';
+        const hubLabelFill = isDark ? '#f0fdf4' : '#052e16';
+        const hubLabelHalo = isDark ? 'rgba(9, 9, 11, 0.85)' : 'rgba(255, 255, 255, 0.9)';
+
+        REMOTE_COUNTRIES.forEach(country => {
+          const active = matchingIds.has(country.id);
+          const isComp = comparedSet.has(country.id);
+          const hubs = Array.isArray(country.cityHubs) && country.cityHubs.length
+            ? country.cityHubs
+            : (country.coords ? [{ name: country.name, coords: country.coords }] : []);
+
+          hubs.forEach(hub => {
+            const pt = projection(hub.coords);
+            if (!pt || isNaN(pt[0]) || isNaN(pt[1])) return;
+
+            const baseR = country.id === 'singapore' ? 3.5 : 2.9;
+            const haloR = country.id === 'singapore' ? 6.8 : 5.4;
+
+            const g = markersGroup.append('g')
+              .attr('transform', `translate(${pt[0]}, ${pt[1]})`)
+              .style('cursor', 'pointer')
+              .style('opacity', active || isComp ? 1 : 0.28)
+              .on('mousemove', (event) => {
+                event.stopPropagation();
+                showTooltip(event, country, hub.name);
+              })
+              .on('mouseleave', hideTooltip)
+              .on('click', (event) => {
+                event.stopPropagation();
+                toggleCompare(country);
+              });
+
+            if (active || isComp) {
+              g.append('circle')
+                .attr('class', 'rk-hub-halo')
+                .attr('data-base-r', haloR)
+                .attr('r', haloR)
+                .attr('fill', hubDotColor)
+                .attr('opacity', 0.28);
+            }
+
+            g.append('circle')
+              .attr('class', 'rk-hub-dot')
+              .attr('data-base-r', baseR)
+              .attr('r', baseR)
+              .attr('fill', hubDotColor)
+              .attr('stroke', hubStrokeColor)
+              .attr('stroke-width', 1.1);
+
+            g.append('text')
+              .attr('class', 'rk-hub-label')
+              .attr('x', 4.5)
+              .attr('y', 2.5)
+              .attr('font-size', 8.5)
+              .attr('font-weight', 600)
+              .attr('fill', hubLabelFill)
+              .attr('stroke', hubLabelHalo)
+              .attr('stroke-width', 2.2)
+              .attr('paint-order', 'stroke')
+              .attr('pointer-events', 'none')
+              .style('display', 'none')
+              .text(hub.name);
+          });
+        });
+
+        // Interactive D3 Zoom & Pan + Zoom In / Out / Reset Buttons
+        const zoomBadge = document.getElementById('mapZoomLevelBadge');
+        const applyZoomStyles = (t) => {
+          mapZoomTransform = t;
+          viewport.attr('transform', t);
+          const k = t.k || 1;
+          const invSqrt = 1 / Math.sqrt(k);
+          countriesLayer.attr('stroke-width', d => {
+            const c = byIso.get(getFeatureIsoNum(d));
+            return (c && comparedSet.has(c.id) ? 1.4 : 0.45) / k;
+          });
+          if (meshPath) meshPath.attr('stroke-width', 0.45 / k);
+          markersGroup.selectAll('circle.rk-hub-halo')
+            .attr('r', function() { return Number(this.getAttribute('data-base-r')) * invSqrt; });
+          markersGroup.selectAll('circle.rk-hub-dot')
+            .attr('r', function() { return Number(this.getAttribute('data-base-r')) * invSqrt; })
+            .attr('stroke-width', 1.1 * invSqrt);
+          markersGroup.selectAll('text.rk-hub-label')
+            .style('display', k >= 2.1 ? null : 'none')
+            .attr('font-size', 8.5 / Math.pow(k, 0.72))
+            .attr('x', 5 / Math.pow(k, 0.65))
+            .attr('y', 2.8 / Math.pow(k, 0.65))
+            .attr('stroke-width', 2.2 / Math.pow(k, 0.72));
+          if (zoomBadge) zoomBadge.textContent = k.toFixed(1) + 'x';
+        };
+
+        const zoom = d3.zoom()
+          .scaleExtent([1, 8])
+          .translateExtent([[0, 0], [width, height]])
+          .on('zoom', (event) => {
+            hideTooltip();
+            applyZoomStyles(event.transform);
+          });
+
+        svg.call(zoom);
+        if (mapZoomTransform && mapZoomTransform.k !== 1) {
+          svg.call(zoom.transform, mapZoomTransform);
+        } else {
+          applyZoomStyles(d3.zoomIdentity);
+        }
+
+        const zoomInBtn = document.getElementById('mapZoomInBtn');
+        const zoomOutBtn = document.getElementById('mapZoomOutBtn');
+        const zoomResetBtn = document.getElementById('mapZoomResetBtn');
+        if (zoomInBtn) zoomInBtn.onclick = () => svg.transition().duration(240).call(zoom.scaleBy, 1.5);
+        if (zoomOutBtn) zoomOutBtn.onclick = () => svg.transition().duration(240).call(zoom.scaleBy, 1 / 1.5);
+        if (zoomResetBtn) zoomResetBtn.onclick = () => svg.transition().duration(240).call(zoom.transform, d3.zoomIdentity);
+      };
+
+      loadWorldAtlas()
+        .then(draw)
+        .catch(() => {
+          if (document.getElementById('countriesWorldMap')) {
+            container.innerHTML = '<div class="flex items-center justify-center h-48 text-xs text-zinc-400 p-4 text-center">Unable to load world map geometry (offline or CDN blocked). All remote-friendly countries are still available in the table below.</div>';
+          }
+        });
+    }
+
+    // =========================================================================
     // 8. CHARTS RENDERING (CHART.JS)
     // =========================================================================
     function renderChartsForCurrentView() {
+      if (state.currentView === 'countries') {
+        renderCountriesWorldMap();
+      }
       if (typeof Chart === 'undefined') return;
       const isDark = document.documentElement.classList.contains('dark');
       const tickColor = isDark ? '#a1a1aa' : '#475569';
